@@ -5,6 +5,17 @@ export async function getAllRacks() {
     orderBy: {
       code: "asc",
     },
+    include: {
+      transactions: {
+        where: {
+          status: "ACTIVE",
+        },
+        orderBy: {
+          checkInAt: "desc",
+        },
+        take: 1,
+      },
+    },
   });
 }
 

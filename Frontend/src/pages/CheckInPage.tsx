@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { CheckCircle, Copy, ExternalLink } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 import QrCodeDisplay from "../components/qr/QrCodeDisplay";
 import api from "../services/api";
@@ -18,6 +18,7 @@ type CheckInResult = {
   qrImage?: string;
   ticketUrl?: string;
   plateNumber?: string;
+  customerName?: string;
   rackId?: number;
   status?: string;
   checkInAt?: string;
@@ -29,6 +30,8 @@ function CheckInPage() {
   const navigate = useNavigate();
 
   const [plateNumber, setPlateNumber] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [withoutVehicle, setWithoutVehicle] = useState(false);
   const [result, setResult] = useState<CheckInResult | null>(null);
   const [racks, setRacks] = useState<
     {
@@ -60,7 +63,12 @@ function CheckInPage() {
   const handleCheckIn = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!plateNumber.trim()) {
+    if (withoutVehicle && !customerName.trim()) {
+      setError("Nama penitip wajib diisi");
+      return;
+    }
+
+    if (!withoutVehicle && !plateNumber.trim()) {
       setError("Nomor plat wajib diisi");
       return;
     }
@@ -71,7 +79,8 @@ function CheckInPage() {
 
     try {
       const response = await api.post("/transactions/check-in", {
-        plateNumber: plateNumber.trim(),
+        plateNumber: withoutVehicle ? null : plateNumber.trim(),
+        customerName: withoutVehicle ? customerName.trim() : null,
       });
 
       console.log("FULL CHECK-IN RESPONSE:", response.data);
@@ -85,9 +94,6 @@ function CheckInPage() {
       const transaction = data.transaction;
       const qr = data.qr;
 
-      console.log("TRANSACTION:", transaction);
-      console.log("QR:", qr);
-
       if (!transaction) {
         throw new Error("Data transaksi tidak ditemukan");
       }
@@ -96,44 +102,18 @@ function CheckInPage() {
         throw new Error("Data QR tidak ditemukan");
       }
 
-      /*
-       * BACKEND KITA:
-       *
-       * qr: {
-       *   qrImage: "data:image/png;base64,...",
-       *   ticketUrl: "http://localhost:5173/ticket/xxxxx"
-       * }
-       */
-
       const ticketUrl = qr.ticketUrl ?? "";
 
-      /*
-       * Ambil token dari URL tiket.
-       *
-       * Contoh:
-       *
-       * http://localhost:5173/ticket/abcdef123
-       *
-       * menjadi:
-       *
-       * abcdef123
-       */
       let qrToken = "";
 
       if (ticketUrl) {
         qrToken = ticketUrl.split("/ticket/")[1] ?? "";
       }
 
-      /*
-       * Ambil data rak.
-       */
       const rack = transaction.rack ?? transaction.Rack ?? undefined;
 
       const rackId = transaction.rackId ?? rack?.id;
 
-      /*
-       * Normalisasi data.
-       */
       const normalizedData: CheckInResult = {
         id: transaction.id,
 
@@ -145,8 +125,8 @@ function CheckInPage() {
 
         ticketUrl,
 
-        plateNumber: transaction.plateNumber ?? transaction.plate ?? plateNumber.trim(),
-
+        plateNumber: transaction.plateNumber ?? transaction.plate ?? "",
+        customerName: transaction.customerName ?? "",
         rackId,
 
         status: transaction.status ?? "ACTIVE",
@@ -164,21 +144,13 @@ function CheckInPage() {
           : undefined,
       };
 
-      console.log("NORMALIZED CHECK-IN DATA:", normalizedData);
-
-      /*
-       * Backend sudah memberikan QR image
-       * dan ticket URL.
-       */
-      if (!normalizedData.ticketUrl) {
-        throw new Error("Ticket URL tidak ditemukan dari server");
-      }
-
       setResult(normalizedData);
+
       const rackResponse = await api.get("/racks");
       setRacks(rackResponse.data.data || []);
 
       setPlateNumber("");
+      setCustomerName("");
     } catch (error: any) {
       console.error("CHECK-IN ERROR:", error);
 
@@ -242,16 +214,51 @@ function CheckInPage() {
 
           <div className="rounded-2xl border border-blue-200 bg-white p-8 shadow-sm">
             <form onSubmit={handleCheckIn}>
-              <label className="mb-3 block text-base font-semibold text-[#173477]">Nomor Plat Kendaraan</label>
+              {!withoutVehicle && (
+                <>
+                  <label className="mb-3 block text-base font-semibold text-[#173477]">Nomor Plat Kendaraan</label>
 
-              <input
-                type="text"
-                value={plateNumber}
-                onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
-                placeholder="B 1234 CD"
-                disabled={loading}
-                className="w-full rounded-xl border-2 border-blue-200 bg-[#eef7ff] px-5 py-5 text-center font-serif text-2xl font-bold tracking-wider text-[#173477] outline-none placeholder:text-blue-300 focus:border-[#2485e8] disabled:opacity-60"
-              />
+                  <input
+                    type="text"
+                    value={plateNumber}
+                    onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
+                    placeholder="B 1234 CD"
+                    disabled={loading}
+                    className="w-full rounded-xl border-2 border-blue-200 bg-[#eef7ff] px-5 py-5 text-center font-serif text-2xl font-bold tracking-wider text-[#173477] outline-none placeholder:text-blue-300 focus:border-[#2485e8] disabled:opacity-60"
+                  />
+                </>
+              )}
+
+              <label className="mt-5 flex cursor-pointer items-center gap-3 text-sm font-semibold text-[#173477]">
+                <input
+                  type="checkbox"
+                  checked={withoutVehicle}
+                  onChange={(e) => {
+                    setWithoutVehicle(e.target.checked);
+                    setError("");
+                    setPlateNumber("");
+                    setCustomerName("");
+                  }}
+                  disabled={loading}
+                  className="h-5 w-5 accent-[#2485e8]"
+                />
+                Tidak membawa kendaraan
+              </label>
+
+              {withoutVehicle && (
+                <div className="mt-5">
+                  <label className="mb-3 block text-base font-semibold text-[#173477]">Nama Penitip</label>
+
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Masukkan nama penitip"
+                    disabled={loading}
+                    className="w-full rounded-xl border-2 border-blue-200 bg-[#eef7ff] px-5 py-4 text-lg font-semibold text-[#173477] outline-none placeholder:text-blue-300 focus:border-[#2485e8] disabled:opacity-60"
+                  />
+                </div>
+              )}
 
               {error && <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
 
@@ -329,9 +336,9 @@ function CheckInPage() {
 
                   <div className="grid grid-cols-2 gap-5">
                     <div>
-                      <p className="text-xs uppercase text-[#41648f]">Plat</p>
+                      <p className="text-xs uppercase text-[#41648f]">{result.plateNumber ? "Plat" : "Nama Penitip"}</p>
 
-                      <p className="mt-1 font-bold text-[#173477]">{result.plateNumber || "-"}</p>
+                      <p className="mt-1 font-bold text-[#173477]">{result.plateNumber || result.customerName || "-"}</p>
                     </div>
 
                     <div>

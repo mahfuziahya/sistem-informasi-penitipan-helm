@@ -4,13 +4,7 @@ import type { AuthRequest } from "../middleware/auth.middleware.js";
 
 export async function checkIn(req: AuthRequest, res: Response) {
   try {
-    const { plateNumber } = req.body;
-
-    if (!plateNumber) {
-      return res.status(400).json({
-        message: "Nomor plat wajib diisi",
-      });
-    }
+    const { plateNumber, customerName } = req.body;
 
     if (!req.user) {
       return res.status(401).json({
@@ -18,7 +12,13 @@ export async function checkIn(req: AuthRequest, res: Response) {
       });
     }
 
-    const transaction = await createCheckIn(plateNumber, req.user.userId);
+    if (!plateNumber && !customerName) {
+      return res.status(400).json({
+        message: "Nomor plat atau nama penitip wajib diisi",
+      });
+    }
+
+    const transaction = await createCheckIn(plateNumber || null, customerName || null, req.user.userId);
 
     return res.status(201).json({
       message: "Check-in berhasil",
@@ -100,14 +100,15 @@ export async function checkout(req: AuthRequest, res: Response) {
 export async function searchByPlate(req: Request, res: Response) {
   try {
     const plate = req.query.plate;
+    const name = req.query.name;
 
-    if (typeof plate !== "string") {
+    if (typeof plate !== "string" && typeof name !== "string") {
       return res.status(400).json({
-        message: "Nomor plat wajib diberikan",
+        message: "Nomor plat atau nama penitip wajib diberikan",
       });
     }
 
-    const transaction = await searchActiveTransaction(plate);
+    const transaction = await searchActiveTransaction(typeof plate === "string" ? plate : undefined, typeof name === "string" ? name : undefined);
 
     return res.status(200).json({
       message: "Data penitipan ditemukan",

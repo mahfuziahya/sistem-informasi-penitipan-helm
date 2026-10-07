@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FileText, ShieldCheck, PackageCheck, LayoutGrid } from "lucide-react";
+import { FileText, ShieldCheck, PackageCheck, LayoutGrid, Activity, Clock3, ChevronRight } from "lucide-react";
 
 import api from "../services/api";
 
@@ -7,12 +7,15 @@ type Rack = {
   id: number;
   code: string;
   status: "AVAILABLE" | "OCCUPIED";
+  transactions?: Transaction[];
 };
 
 type Transaction = {
   id: number;
   ticketCode: string;
+  qrToken: string;
   plateNumber: string;
+  customerName: string | null;
   status: "ACTIVE" | "COMPLETED" | "EXPIRED";
   checkInAt: string;
   checkOutAt: string | null;
@@ -24,6 +27,7 @@ type Transaction = {
 function AdminDashboardPage() {
   const [racks, setRacks] = useState<Rack[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [selectedRack, setSelectedRack] = useState<Rack | null>(null);
 
   const [loading, setLoading] = useState(true);
 
@@ -93,59 +97,101 @@ function AdminDashboardPage() {
             HEADER
         ================================= */}
 
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-semibold tracking-[0.35em] text-[#2485e8]">HALO, {roleName}</p>
+        <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+          <div>
+            <div className="mb-2 flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#2485e8]" />
 
-          <h1 className="font-serif text-4xl font-bold text-[#173477]">Dashboard Operasional</h1>
+              <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#2485e8]">Halo, {roleName}</p>
+            </div>
+
+            <h1 className="font-serif text-4xl font-bold tracking-tight text-[#173477]">Dashboard Operasional</h1>
+
+            <p className="mt-2 text-sm text-[#6b83a5]">Pantau aktivitas penitipan helm dan kondisi rak secara real-time.</p>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-3 shadow-sm">
+            <Activity size={18} className="text-[#2485e8]" />
+
+            <span className="text-sm font-semibold text-[#41648f]">Sistem Aktif</span>
+
+            <span className="h-2 w-2 rounded-full bg-green-500" />
+          </div>
         </div>
 
         {/* ================================
             STATISTIC CARDS
         ================================= */}
 
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {/* TRANSAKSI */}
-          <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#41648f]">Transaksi Hari Ini</p>
+          <div className="group rounded-2xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#7890ae]">Transaksi Hari Ini</p>
 
-              <FileText size={22} className="text-[#2485e8]" />
+                <p className="mt-3 text-3xl font-bold text-[#173477]">{loading ? "..." : todayTransactions.length}</p>
+
+                <p className="mt-1 text-xs text-[#7890ae]">Total penitipan hari ini</p>
+              </div>
+
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
+                <FileText size={20} className="text-[#2485e8]" />
+              </div>
             </div>
-
-            <p className="mt-5 font-serif text-4xl font-bold text-[#173477]">{loading ? "..." : todayTransactions.length}</p>
           </div>
 
           {/* AKTIF */}
-          <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#41648f]">Titipan Aktif</p>
+          <div className="group rounded-2xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#7890ae]">Titipan Aktif</p>
 
-              <PackageCheck size={22} className="text-[#2485e8]" />
+                <p className="mt-3 text-3xl font-bold text-[#173477]">{loading ? "..." : activeTransactions}</p>
+
+                <p className="mt-1 text-xs text-[#7890ae]">Helm masih dititipkan</p>
+              </div>
+
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
+                <PackageCheck size={20} className="text-[#2485e8]" />
+              </div>
             </div>
-
-            <p className="mt-5 font-serif text-4xl font-bold text-[#173477]">{loading ? "..." : activeTransactions}</p>
           </div>
 
-          {/* DIAMBIL */}
-          <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#41648f]">Sudah Diambil</p>
+          {/* SELESAI */}
+          <div className="group rounded-2xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#7890ae]">Sudah Diambil</p>
 
-              <ShieldCheck size={22} className="text-[#2485e8]" />
+                <p className="mt-3 text-3xl font-bold text-[#173477]">{loading ? "..." : completedTransactions}</p>
+
+                <p className="mt-1 text-xs text-[#7890ae]">Transaksi selesai</p>
+              </div>
+
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50">
+                <ShieldCheck size={20} className="text-green-600" />
+              </div>
             </div>
-
-            <p className="mt-5 font-serif text-4xl font-bold text-[#173477]">{loading ? "..." : completedTransactions}</p>
           </div>
 
           {/* OKUPANSI */}
-          <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#41648f]">Okupansi Rak</p>
+          <div className="group rounded-2xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#7890ae]">Okupansi Rak</p>
 
-              <LayoutGrid size={22} className="text-[#2485e8]" />
+                <p className="mt-3 text-3xl font-bold text-[#173477]">{loading ? "..." : `${occupancy}%`}</p>
+
+                <div className="mt-3 h-1.5 w-28 overflow-hidden rounded-full bg-gray-100">
+                  <div className="h-full rounded-full bg-[#2485e8] transition-all" style={{ width: `${occupancy}%` }} />
+                </div>
+              </div>
+
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
+                <LayoutGrid size={20} className="text-[#2485e8]" />
+              </div>
             </div>
-
-            <p className="mt-5 font-serif text-4xl font-bold text-[#173477]">{loading ? "..." : `${occupancy}%`}</p>
           </div>
         </div>
 
@@ -153,15 +199,16 @@ function AdminDashboardPage() {
             DAILY REPORT
         ================================= */}
 
-        <div className="mt-8 flex flex-col justify-between gap-5 rounded-2xl border border-blue-200 bg-white p-7 shadow-sm md:flex-row md:items-center">
+        <div className="mt-7 flex flex-col justify-between gap-5 overflow-hidden rounded-2xl bg-gradient-to-r from-[#173477] to-[#2485e8] p-6 shadow-md md:flex-row md:items-center">
           <div>
-            <p className="text-2xl font-serif font-bold text-[#173477]">Laporan Harian</p>
+            <p className="text-xl font-bold text-white">Laporan Harian</p>
 
-            <p className="mt-1 text-sm text-[#41648f]">Pilih tanggal untuk melihat, mencetak, atau mengunduh laporan.</p>
+            <p className="mt-1 text-sm text-blue-100">Lihat aktivitas penitipan dan pengambilan helm berdasarkan tanggal.</p>
           </div>
 
-          <button onClick={() => (window.location.href = "/admin/report")} className="rounded-lg bg-[#2485e8] px-6 py-3 font-semibold text-white transition hover:bg-[#173f95]">
-            Buka Laporan Harian
+          <button onClick={() => (window.location.href = "/admin/report")} className="flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#173477] transition hover:bg-blue-50">
+            Buka Laporan
+            <ChevronRight size={17} />
           </button>
         </div>
 
@@ -169,19 +216,25 @@ function AdminDashboardPage() {
             RACK MAP
         ================================= */}
 
-        <div className="mt-8 rounded-2xl border border-blue-200 bg-white p-7 shadow-sm">
+        <div className="mt-7 rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
           <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <h2 className="font-serif text-2xl font-bold text-[#173477]">Peta Rak Helm</h2>
+            <div>
+              <h2 className="text-2xl font-bold text-[#173477]">Peta Rak Helm</h2>
 
-            <div className="flex items-center gap-5 text-sm">
+              <p className="mt-1 text-sm text-[#7890ae]">Klik rak merah untuk melihat detail penitipan.</p>
+            </div>
+
+            <div className="flex items-center gap-4 rounded-xl bg-[#f7fbff] px-4 py-3 text-xs">
               <div className="flex items-center gap-2">
-                <span className="h-4 w-4 rounded bg-[#008f4c]" />
-                <span className="font-semibold text-[#173477]">Available</span>
+                <span className="h-3 w-3 rounded-full bg-[#008f4c]" />
+                <span className="font-semibold text-[#41648f]">{availableRack} Available</span>
               </div>
 
+              <div className="h-4 w-px bg-blue-100" />
+
               <div className="flex items-center gap-2">
-                <span className="h-4 w-4 rounded bg-[#df1627]" />
-                <span className="font-semibold text-[#173477]">Occupied</span>
+                <span className="h-3 w-3 rounded-full bg-[#df1627]" />
+                <span className="font-semibold text-[#41648f]">{occupiedRack} Occupied</span>
               </div>
             </div>
           </div>
@@ -196,11 +249,25 @@ function AdminDashboardPage() {
                 const occupied = rack.status === "OCCUPIED";
 
                 return (
-                  <div key={rack.id} className={`rounded-xl px-3 py-5 text-center text-white ${occupied ? "bg-[#df1627]" : "bg-[#008f4c]"}`}>
-                    <p className="font-bold">{rack.code}</p>
+                  <button
+                    type="button"
+                    key={rack.id}
+                    disabled={!occupied}
+                    onClick={() => {
+                      if (occupied) {
+                        setSelectedRack(rack);
+                      }
+                    }}
+                    className={`group relative overflow-hidden rounded-xl px-3 py-5 text-center text-white transition ${
+                      occupied ? "cursor-pointer bg-[#df1627] shadow-sm hover:-translate-y-1 hover:shadow-lg" : "cursor-default bg-[#008f4c]"
+                    }`}
+                  >
+                    <div className="relative z-10">
+                      <p className="text-base font-extrabold">{rack.code}</p>
 
-                    <p className="mt-1 text-xs">{occupied ? "Terisi" : "Kosong"}</p>
-                  </div>
+                      <p className="mt-1 text-[10px] font-medium opacity-90">{occupied ? "Terisi • Lihat detail" : "Tersedia"}</p>
+                    </div>
+                  </button>
                 );
               })}
             </div>
@@ -211,40 +278,48 @@ function AdminDashboardPage() {
             RECENT TRANSACTIONS
         ================================= */}
 
-        <div className="mt-8 overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm">
-          <div className="p-7">
-            <h2 className="font-serif text-2xl font-bold text-[#173477]">Transaksi Terbaru</h2>
+        <div className="mt-7 overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+          <div className="flex items-center justify-between p-6">
+            <div>
+              <h2 className="text-xl font-bold text-[#173477]">Transaksi Terbaru</h2>
+
+              <p className="mt-1 text-sm text-[#7890ae]">Aktivitas penitipan terbaru.</p>
+            </div>
+
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
+              <Clock3 size={18} className="text-[#2485e8]" />
+            </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[800px]">
               <thead>
-                <tr className="border-b border-blue-200 text-left text-sm uppercase tracking-wide text-[#41648f]">
-                  <th className="px-7 py-4">Ticket ID</th>
-
-                  <th className="px-7 py-4">Plat</th>
-
-                  <th className="px-7 py-4">Rak</th>
-
-                  <th className="px-7 py-4">Masuk</th>
-
-                  <th className="px-7 py-4">Status</th>
+                <tr className="border-y border-blue-50 bg-[#f8fbff] text-left text-[11px] font-bold uppercase tracking-wider text-[#7890ae]">
+                  <th className="px-6 py-3">Ticket ID</th>
+                  <th className="px-6 py-3">Plat</th>
+                  <th className="px-6 py-3">Rak</th>
+                  <th className="px-6 py-3">Check-In</th>
+                  <th className="px-6 py-3">Status</th>
                 </tr>
               </thead>
 
               <tbody>
                 {transactions.slice(0, 10).map((transaction) => (
-                  <tr key={transaction.id} className="border-b border-blue-100 last:border-0">
-                    <td className="px-7 py-4 font-semibold text-[#173477]">{transaction.ticketCode}</td>
+                  <tr key={transaction.id} className="border-b border-blue-50 transition hover:bg-[#f8fbff]">
+                    <td className="px-6 py-4">
+                      <span className="font-bold text-[#173477]">{transaction.ticketCode}</span>
+                    </td>
 
-                    <td className="px-7 py-4 font-bold text-[#173477]">{transaction.plateNumber}</td>
+                    <td className="px-6 py-4 font-semibold text-[#41648f]">{transaction.plateNumber || "-"}</td>
 
-                    <td className="px-7 py-4 text-[#41648f]">Rak {transaction.rack.code}</td>
+                    <td className="px-6 py-4">
+                      <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#2485e8]">{transaction.rack.code}</span>
+                    </td>
 
-                    <td className="px-7 py-4 text-[#41648f]">{formatDate(transaction.checkInAt)}</td>
+                    <td className="px-6 py-4 text-sm text-[#7890ae]">{formatDate(transaction.checkInAt)}</td>
 
-                    <td className="px-7 py-4">
-                      <span className={`rounded-full px-4 py-1.5 text-xs font-semibold ${transaction.status === "ACTIVE" ? "bg-blue-100 text-blue-700" : "bg-green-100 text-green-700"}`}>
+                    <td className="px-6 py-4">
+                      <span className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold ${transaction.status === "ACTIVE" ? "bg-blue-50 text-[#2485e8]" : "bg-green-50 text-green-600"}`}>
                         {transaction.status === "ACTIVE" ? "Active" : "Released"}
                       </span>
                     </td>
@@ -253,6 +328,100 @@ function AdminDashboardPage() {
               </tbody>
             </table>
           </div>
+          {selectedRack && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+              <div className="relative w-full max-w-xs overflow-hidden rounded-2xl bg-white shadow-2xl">
+                {(() => {
+                  const transaction = selectedRack.transactions?.[0];
+
+                  if (!transaction) {
+                    return (
+                      <div className="p-5">
+                        <h2 className="text-lg font-bold text-[#173477]">Data Penitipan</h2>
+
+                        <p className="mt-2 text-sm text-[#41648f]">Data transaksi tidak ditemukan.</p>
+
+                        <button type="button" onClick={() => setSelectedRack(null)} className="mt-4 w-full rounded-lg bg-[#173f95] px-4 py-2.5 text-sm font-bold text-white">
+                          Tutup
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const qrUrl = `${window.location.origin}/ticket/${transaction.qrToken}`;
+
+                  return (
+                    <>
+                      {/* HEADER */}
+                      <div className="bg-gradient-to-r from-[#173477] to-[#2485e8] px-4 py-4 text-white">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-blue-100">Detail Penitipan</p>
+
+                            <h2 className="text-lg font-bold">Rak {selectedRack.code}</h2>
+                          </div>
+
+                          <button type="button" onClick={() => setSelectedRack(null)} className="text-xl font-bold text-white/80 hover:text-white">
+                            ×
+                          </button>
+                        </div>
+
+                        <div className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold">
+                          <span className="h-1.5 w-1.5 rounded-full bg-green-300" />
+                          Penitipan Aktif
+                        </div>
+                      </div>
+
+                      {/* CONTENT */}
+                      <div className="p-4">
+                        {/* TICKET */}
+                        <div className="rounded-lg bg-[#eef7ff] px-3 py-2.5">
+                          <p className="text-[9px] font-semibold uppercase text-[#7890ae]">Ticket ID</p>
+
+                          <p className="mt-0.5 text-sm font-bold text-[#173477]">{transaction.ticketCode}</p>
+                        </div>
+
+                        {/* DATA */}
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          <div className="rounded-lg bg-gray-50 px-3 py-2">
+                            <p className="text-[9px] text-gray-400">{transaction.plateNumber ? "Nomor Plat" : "Nama Penitip"}</p>
+
+                            <p className="mt-0.5 truncate text-xs font-bold text-[#173477]">{transaction.plateNumber || transaction.customerName || "-"}</p>
+                          </div>
+
+                          <div className="rounded-lg bg-gray-50 px-3 py-2">
+                            <p className="text-[9px] text-gray-400">Rak</p>
+
+                            <p className="mt-0.5 text-xs font-bold text-[#173477]">{selectedRack.code}</p>
+                          </div>
+
+                          <div className="col-span-2 rounded-lg bg-gray-50 px-3 py-2">
+                            <p className="text-[9px] text-gray-400">Check-In</p>
+
+                            <p className="mt-0.5 text-xs font-bold text-[#173477]">{formatDate(transaction.checkInAt)}</p>
+                          </div>
+                        </div>
+
+                        {/* QR */}
+                        <div className="mt-3 text-center">
+                          <p className="text-xs font-bold text-[#173477]">QR Code</p>
+
+                          <div className="mx-auto mt-2 w-fit rounded-lg border border-blue-100 bg-white p-1.5">
+                            <img src={`https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(qrUrl)}`} alt="QR Code Tiket" className="h-[130px] w-[130px]" />
+                          </div>
+                        </div>
+
+                        {/* BUTTON */}
+                        <button type="button" onClick={() => setSelectedRack(null)} className="mt-3 w-full rounded-lg bg-[#173f95] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#2485e8]">
+                          Tutup
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

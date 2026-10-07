@@ -8,7 +8,8 @@ type Transaction = {
   id: number;
   ticketCode: string;
   qrToken: string;
-  plateNumber: string;
+  plateNumber: string | null;
+  customerName: string | null;
   status: string;
   checkInAt: string;
   checkOutAt: string | null;
@@ -21,6 +22,8 @@ type Transaction = {
 
 function CheckOutPage() {
   const [plateNumber, setPlateNumber] = useState("");
+  const [searchMode, setSearchMode] = useState<"plate" | "name">("plate");
+  const [customerName, setCustomerName] = useState("");
 
   const [transaction, setTransaction] = useState<Transaction | null>(null);
 
@@ -36,10 +39,10 @@ function CheckOutPage() {
   const handleSearch = async (e?: React.FormEvent) => {
     e?.preventDefault();
 
-    const plate = plateNumber.trim();
+    const searchValue = searchMode === "plate" ? plateNumber.trim() : customerName.trim();
 
-    if (!plate) {
-      setError("Nomor plat wajib diisi");
+    if (!searchValue) {
+      setError(searchMode === "plate" ? "Nomor plat wajib diisi" : "Nama penitip wajib diisi");
       setSuccess("");
       return;
     }
@@ -50,15 +53,14 @@ function CheckOutPage() {
     setTransaction(null);
 
     try {
-      const response = await api.get(`/transactions/search?plate=${encodeURIComponent(plate)}`);
+      const query = searchMode === "plate" ? `plate=${encodeURIComponent(searchValue)}` : `name=${encodeURIComponent(searchValue)}`;
+
+      const response = await api.get(`/transactions/search?${query}`);
 
       console.log("SEARCH RESPONSE:", response.data);
 
       const raw = response.data?.data;
-
       const data = raw?.transaction ?? raw;
-
-      console.log("SEARCH TRANSACTION:", data);
 
       if (!data) {
         throw new Error("Data transaksi tidak ditemukan");
@@ -68,7 +70,8 @@ function CheckOutPage() {
         id: data.id,
         ticketCode: data.ticketCode,
         qrToken: data.qrToken,
-        plateNumber: data.plateNumber,
+        plateNumber: data.plateNumber ?? null,
+        customerName: data.customerName ?? null,
         status: data.status,
         checkInAt: data.checkInAt,
         checkOutAt: data.checkOutAt ?? null,
@@ -78,8 +81,6 @@ function CheckOutPage() {
           status: data.rack?.status ?? "OCCUPIED",
         },
       };
-
-      console.log("NORMALIZED SEARCH TRANSACTION:", normalizedTransaction);
 
       setTransaction(normalizedTransaction);
     } catch (error: any) {
@@ -149,6 +150,7 @@ function CheckOutPage() {
         status: data.status,
         checkInAt: data.checkInAt,
         checkOutAt: data.checkOutAt ?? null,
+        customerName: data.customerName ?? null,
         rack: {
           id: data.rack?.id ?? data.rackId,
           code: data.rack?.code ?? data.rackCode,
@@ -173,11 +175,6 @@ function CheckOutPage() {
   const handleCheckout = async () => {
     if (!transaction) {
       setError("Data transaksi tidak ditemukan");
-      return;
-    }
-
-    if (!transaction.qrToken) {
-      setError("QR Token tidak ditemukan");
       return;
     }
 
@@ -302,20 +299,53 @@ function CheckOutPage() {
             {/* MANUAL */}
 
             <form onSubmit={handleSearch}>
-              <label className="mb-3 block text-base font-semibold text-[#173477]">Cari Manual — Nomor Plat</label>
+              <label className="mb-3 block text-base font-semibold text-[#173477]">Cari Manual</label>
+
+              <div className="mb-4 flex rounded-xl bg-[#eef7ff] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchMode("plate");
+                    setError("");
+                    setPlateNumber("");
+                    setCustomerName("");
+                  }}
+                  className={`flex-1 rounded-lg px-4 py-3 text-sm font-bold transition ${searchMode === "plate" ? "bg-[#173f95] text-white" : "text-[#173477]"}`}
+                >
+                  Nomor Plat
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchMode("name");
+                    setError("");
+                    setPlateNumber("");
+                    setCustomerName("");
+                  }}
+                  className={`flex-1 rounded-lg px-4 py-3 text-sm font-bold transition ${searchMode === "name" ? "bg-[#173f95] text-white" : "text-[#173477]"}`}
+                >
+                  Nama Penitip
+                </button>
+              </div>
 
               <div className="flex gap-3">
                 <input
                   type="text"
-                  value={plateNumber}
-                  onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
-                  placeholder="B 4556 OPM"
+                  value={searchMode === "plate" ? plateNumber : customerName}
+                  onChange={(e) => {
+                    if (searchMode === "plate") {
+                      setPlateNumber(e.target.value.toUpperCase());
+                    } else {
+                      setCustomerName(e.target.value);
+                    }
+                  }}
+                  placeholder={searchMode === "plate" ? "B 4556 OPM" : "Nama penitip"}
                   className="min-w-0 flex-1 rounded-xl border-2 border-blue-200 bg-[#eef7ff] px-5 py-4 text-lg font-bold tracking-wide text-[#173477] outline-none placeholder:text-blue-300 focus:border-[#2485e8]"
                 />
 
                 <button type="submit" disabled={loading} className="flex items-center gap-2 rounded-xl bg-[#173f95] px-7 py-4 font-bold text-white transition hover:bg-[#2485e8] disabled:opacity-60">
                   <Search size={19} />
-
                   {loading ? "Cari..." : "Cari"}
                 </button>
               </div>
@@ -382,11 +412,19 @@ function CheckOutPage() {
 
                   {/* PLATE */}
 
-                  <div className="flex items-center justify-between border-b border-blue-200 py-5">
-                    <span className="text-sm font-semibold uppercase tracking-wide text-[#41648f]">Plate</span>
+                  {transaction.plateNumber ? (
+                    <div className="flex items-center justify-between border-b border-blue-200 py-5">
+                      <span className="text-sm font-semibold uppercase tracking-wide text-[#41648f]">Plate</span>
 
-                    <span className="font-serif text-3xl font-bold text-[#173477]">{transaction.plateNumber}</span>
-                  </div>
+                      <span className="font-serif text-3xl font-bold text-[#173477]">{transaction.plateNumber}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between border-b border-blue-200 py-5">
+                      <span className="text-sm font-semibold uppercase tracking-wide text-[#41648f]">Nama Penitip</span>
+
+                      <span className="font-serif text-2xl font-bold text-[#173477]">{transaction.customerName || "-"}</span>
+                    </div>
+                  )}
 
                   {/* STATUS */}
 

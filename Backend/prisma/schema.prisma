@@ -56,7 +56,8 @@ model Transaction {
   id          Int      @id @default(autoincrement())
   ticketCode  String   @unique
   qrToken     String   @unique
-  plateNumber String
+  plateNumber String?
+  customerName String?
 
   rackId      Int
   officerId   Int

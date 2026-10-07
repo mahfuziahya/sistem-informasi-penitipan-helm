@@ -221,7 +221,7 @@ export async function downloadDailyReportPdf(req: Request, res: Response) {
         width: 100,
       });
 
-      doc.text(transaction.plateNumber, xPlate, y, {
+      doc.text(transaction.plateNumber ?? "-", xPlate, y, {
         width: 100,
       });
 

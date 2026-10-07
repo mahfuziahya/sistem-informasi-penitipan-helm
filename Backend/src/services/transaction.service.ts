@@ -2,11 +2,27 @@ import crypto from "crypto";
 import { prisma } from "../lib/prisma.js";
 import { generateQRCode } from "./qr.service.js";
 
-export async function createCheckIn(plateNumber: string, officerId: number) {
-  const normalizedPlate = plateNumber.trim().toUpperCase();
+export async function createCheckIn(plateNumber: string | null, customerName: string | null, officerId: number) {
+  const normalizedPlate = plateNumber?.trim().toUpperCase() || null;
+  const normalizedName = customerName?.trim() || null;
 
-  if (!normalizedPlate) {
-    throw new Error("Nomor plat wajib diisi");
+  // Validasi data penitipan
+  if (!normalizedPlate && !normalizedName) {
+    throw new Error("Nomor plat atau nama penitip wajib diisi");
+  }
+
+  // Kalau membawa kendaraan, cek apakah plat masih dititipkan
+  if (normalizedPlate) {
+    const existingTransaction = await prisma.transaction.findFirst({
+      where: {
+        plateNumber: normalizedPlate,
+        status: "ACTIVE",
+      },
+    });
+
+    if (existingTransaction) {
+      throw new Error(`Plat kendaraan ${normalizedPlate} masih dalam penitipan`);
+    }
   }
 
   // Cari rak yang masih kosong
@@ -30,13 +46,13 @@ export async function createCheckIn(plateNumber: string, officerId: number) {
   const qrToken = crypto.randomBytes(32).toString("hex");
 
   // Simpan transaksi + update rak
-
   const transaction = await prisma.$transaction(async (tx) => {
     const newTransaction = await tx.transaction.create({
       data: {
         ticketCode,
         qrToken,
         plateNumber: normalizedPlate,
+        customerName: normalizedName,
         rackId: availableRack.id,
         officerId,
         status: "ACTIVE",
@@ -69,7 +85,6 @@ export async function createCheckIn(plateNumber: string, officerId: number) {
     qr,
   };
 }
-
 export async function getTicketByToken(qrToken: string) {
   const transaction = await prisma.transaction.findUnique({
     where: {
@@ -141,17 +156,18 @@ export async function checkoutTransaction(transactionId: number) {
   return result;
 }
 
-export async function searchActiveTransaction(plateNumber: string) {
-  const normalizedPlate = plateNumber.trim().toUpperCase();
+export async function searchActiveTransaction(plateNumber?: string, customerName?: string) {
+  const normalizedPlate = plateNumber?.trim().toUpperCase();
+  const normalizedName = customerName?.trim();
 
-  if (!normalizedPlate) {
-    throw new Error("Nomor plat wajib diisi");
+  if (!normalizedPlate && !normalizedName) {
+    throw new Error("Nomor plat atau nama penitip wajib diisi");
   }
 
   const transaction = await prisma.transaction.findFirst({
     where: {
-      plateNumber: normalizedPlate,
       status: "ACTIVE",
+      ...(normalizedPlate ? { plateNumber: normalizedPlate } : normalizedName ? { customerName: normalizedName } : {}),
     },
     include: {
       rack: true,
@@ -165,7 +181,7 @@ export async function searchActiveTransaction(plateNumber: string) {
   });
 
   if (!transaction) {
-    throw new Error("Penitipan aktif dengan nomor plat tersebut tidak ditemukan");
+    throw new Error(normalizedPlate ? "Penitipan aktif dengan nomor plat tersebut tidak ditemukan" : "Penitipan aktif dengan nama tersebut tidak ditemukan");
   }
 
   return transaction;

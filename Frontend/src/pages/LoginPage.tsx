@@ -9,6 +9,16 @@ function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
+  const fillDemoAccount = (role: "admin" | "officer") => {
+    if (role === "admin") {
+      setUsername("admin");
+      setPassword("admin123");
+    } else {
+      setUsername("officer");
+      setPassword("officer123");
+    }
+  };
+
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -382,6 +392,147 @@ function LoginPage() {
               </button>
             </form>
 
+            <div className="mt-6">
+              {/* Divider */}
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-px flex-1 bg-blue-100" />
+
+                <span className="text-sm font-semibold text-blue-900">Demo Account</span>
+
+                <div className="h-px flex-1 bg-blue-100" />
+              </div>
+
+              {/* Demo Buttons */}
+              <div className="grid grid-cols-2 gap-3">
+                {/* Admin */}
+                <button
+                  type="button"
+                  onClick={() => fillDemoAccount("admin")}
+                  className="
+        group
+        flex items-center justify-between
+        rounded-xl
+        border border-blue-200
+        bg-white
+        px-4 py-3
+        text-left
+        transition-all duration-200
+        hover:border-blue-400
+        hover:bg-blue-50
+        hover:shadow-md
+        active:scale-[0.98]
+      "
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="
+            flex h-10 w-10 items-center justify-center
+            rounded-lg
+            bg-blue-50
+            text-blue-700
+            transition-colors
+            group-hover:bg-blue-100
+          "
+                    >
+                      {/* Shield Icon */}
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z" />
+                      </svg>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-500">Login sebagai</p>
+
+                      <p className="text-sm font-bold text-blue-950">Admin</p>
+                    </div>
+                  </div>
+
+                  {/* Arrow */}
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className="
+          h-5 w-5
+          text-blue-700
+          transition-transform
+          group-hover:translate-x-1
+        "
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+
+                {/* Officer */}
+                <button
+                  type="button"
+                  onClick={() => fillDemoAccount("officer")}
+                  className="
+        group
+        flex items-center justify-between
+        rounded-xl
+        border border-blue-200
+        bg-white
+        px-4 py-3
+        text-left
+        transition-all duration-200
+        hover:border-blue-400
+        hover:bg-blue-50
+        hover:shadow-md
+        active:scale-[0.98]
+      "
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="
+            flex h-10 w-10 items-center justify-center
+            rounded-lg
+            bg-blue-50
+            text-blue-700
+            transition-colors
+            group-hover:bg-blue-100
+          "
+                    >
+                      {/* Users Icon */}
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
+
+                        <circle cx="9" cy="7" r="4" />
+
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M22 21v-2a4 4 0 00-3-3.87" />
+
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16 3.13a4 4 0 010 7.75" />
+                      </svg>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-500">Login sebagai</p>
+
+                      <p className="text-sm font-bold text-blue-950">Officer</p>
+                    </div>
+                  </div>
+
+                  {/* Arrow */}
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className="
+          h-5 w-5
+          text-blue-700
+          transition-transform
+          group-hover:translate-x-1
+        "
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
             {/* SECURITY */}
             <div className="mt-4 flex items-center justify-center gap-2 border-t border-blue-50 pt-3">
               <ShieldCheck size={16} className="text-[#2485e8]" />

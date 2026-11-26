@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle, Copy, ExternalLink } from "lucide-react";
+import { CheckCircle, Copy, ExternalLink, Car, Ticket, Layers, Grid2X2, ScanLine, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import QrCodeDisplay from "../components/qr/QrCodeDisplay";
@@ -26,12 +26,16 @@ type CheckInResult = {
   rack?: RackData;
 };
 
+const isValidPlate = (plate: string) => {
+  const plateRegex = /^[A-Z]{1,2}\s?[0-9]{1,4}(\s?[A-Z]{1,3})?$/;
+
+  return plateRegex.test(plate.trim().toUpperCase());
+};
+
 function CheckInPage() {
   const navigate = useNavigate();
 
   const [plateNumber, setPlateNumber] = useState("");
-  const [customerName, setCustomerName] = useState("");
-  const [withoutVehicle, setWithoutVehicle] = useState(false);
   const [result, setResult] = useState<CheckInResult | null>(null);
   const [racks, setRacks] = useState<
     {
@@ -63,13 +67,15 @@ function CheckInPage() {
   const handleCheckIn = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (withoutVehicle && !customerName.trim()) {
-      setError("Nama penitip wajib diisi");
+    const normalizedPlate = plateNumber.trim().toUpperCase();
+
+    if (!normalizedPlate) {
+      setError("Nomor plat wajib diisi");
       return;
     }
 
-    if (!withoutVehicle && !plateNumber.trim()) {
-      setError("Nomor plat wajib diisi");
+    if (!isValidPlate(normalizedPlate)) {
+      setError("Format nomor plat tidak valid. Contoh: B 1234 atau B 1234 REP");
       return;
     }
 
@@ -79,8 +85,8 @@ function CheckInPage() {
 
     try {
       const response = await api.post("/transactions/check-in", {
-        plateNumber: withoutVehicle ? null : plateNumber.trim(),
-        customerName: withoutVehicle ? customerName.trim() : null,
+        plateNumber: normalizedPlate,
+        customerName: null,
       });
 
       console.log("FULL CHECK-IN RESPONSE:", response.data);
@@ -111,7 +117,6 @@ function CheckInPage() {
       }
 
       const rack = transaction.rack ?? transaction.Rack ?? undefined;
-
       const rackId = transaction.rackId ?? rack?.id;
 
       const normalizedData: CheckInResult = {
@@ -126,7 +131,9 @@ function CheckInPage() {
         ticketUrl,
 
         plateNumber: transaction.plateNumber ?? transaction.plate ?? "",
+
         customerName: transaction.customerName ?? "",
+
         rackId,
 
         status: transaction.status ?? "ACTIVE",
@@ -146,11 +153,12 @@ function CheckInPage() {
 
       setResult(normalizedData);
 
+      // Refresh data rak setelah check-in
       const rackResponse = await api.get("/racks");
       setRacks(rackResponse.data.data || []);
 
+      // Bersihkan input
       setPlateNumber("");
-      setCustomerName("");
     } catch (error: any) {
       console.error("CHECK-IN ERROR:", error);
 
@@ -193,202 +201,329 @@ function CheckInPage() {
 
   const totalRacks = racks.length;
   return (
-    <div className="min-h-screen bg-[#eef7ff] px-5 py-10 lg:px-10">
+    <div className="min-h-screen bg-[#edf5ff] px-5 py-8 lg:px-10">
+      {/* ==========================================
+          BACKGROUND DECORATION
+      ========================================== */}
+
+      <div className="pointer-events-none absolute inset-0 opacity-[0.035]">
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: "linear-gradient(to right, #173b75 1px, transparent 1px), linear-gradient(to bottom, #173b75 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+      </div>
+
+      <div className="pointer-events-none absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-blue-400/10 blur-3xl" />
+
+      <div className="pointer-events-none absolute -right-32 top-20 h-[420px] w-[420px] rounded-full bg-sky-400/10 blur-3xl" />
+
       <div className="mx-auto max-w-[1450px]">
         {/* =========================
-            HEADER
-        ========================== */}
+          PAGE HEADER
+      ========================== */}
+        <div className="relative mb-8 overflow-hidden">
+          {/* Decorative blue shape */}
+          <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-blue-100/50 blur-3xl" />
 
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-semibold tracking-[0.35em] text-[#2485e8]">LAYAR PETUGAS</p>
+          <div className="relative">
+            <p className="mb-2 text-sm font-bold tracking-[0.32em] text-[#1688ed]">LAYAR PETUGAS</p>
 
-          <h1 className="font-serif text-4xl font-bold text-[#173477]">Check-In Penitipan</h1>
+            <h1 className="font-serif text-4xl font-bold tracking-tight text-[#102f6b]">Check-In Penitipan</h1>
 
-          <p className="mt-2 max-w-2xl text-[#41648f]">Masukkan nomor plat kendaraan. Sistem akan memilih rak kosong secara otomatis dan membuat tiket QR Code digital.</p>
+            <p className="mt-2 max-w-3xl text-[15px] leading-6 text-[#42658f]">Masukkan nomor plat kendaraan. Sistem akan memilih rak kosong secara otomatis dan membuat tiket QR Code digital.</p>
+
+            <div className="mt-5 h-1.5 w-20 rounded-full bg-[#1688ed]" />
+          </div>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+        {/* =========================
+          MAIN CONTENT
+      ========================== */}
+        <div className="grid gap-6 lg:grid-cols-[1.08fr_0.92fr]">
           {/* =========================
-              FORM CHECK-IN
-          ========================== */}
-
-          <div className="rounded-2xl border border-blue-200 bg-white p-8 shadow-sm">
+            LEFT - DATA KENDARAAN
+        ========================== */}
+          <div className="rounded-3xl border border-blue-200/80 bg-white p-7 shadow-[0_12px_35px_rgba(31,90,160,0.10)] lg:p-8">
             <form onSubmit={handleCheckIn}>
-              {!withoutVehicle && (
-                <>
-                  <label className="mb-3 block text-base font-semibold text-[#173477]">Nomor Plat Kendaraan</label>
-
-                  <input
-                    type="text"
-                    value={plateNumber}
-                    onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
-                    placeholder="B 1234 CD"
-                    disabled={loading}
-                    className="w-full rounded-xl border-2 border-blue-200 bg-[#eef7ff] px-5 py-5 text-center font-serif text-2xl font-bold tracking-wider text-[#173477] outline-none placeholder:text-blue-300 focus:border-[#2485e8] disabled:opacity-60"
-                  />
-                </>
-              )}
-
-              <label className="mt-5 flex cursor-pointer items-center gap-3 text-sm font-semibold text-[#173477]">
-                <input
-                  type="checkbox"
-                  checked={withoutVehicle}
-                  onChange={(e) => {
-                    setWithoutVehicle(e.target.checked);
-                    setError("");
-                    setPlateNumber("");
-                    setCustomerName("");
-                  }}
-                  disabled={loading}
-                  className="h-5 w-5 accent-[#2485e8]"
-                />
-                Tidak membawa kendaraan
-              </label>
-
-              {withoutVehicle && (
-                <div className="mt-5">
-                  <label className="mb-3 block text-base font-semibold text-[#173477]">Nama Penitip</label>
-
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="Masukkan nama penitip"
-                    disabled={loading}
-                    className="w-full rounded-xl border-2 border-blue-200 bg-[#eef7ff] px-5 py-4 text-lg font-semibold text-[#173477] outline-none placeholder:text-blue-300 focus:border-[#2485e8] disabled:opacity-60"
-                  />
+              {/* Section title */}
+              <div className="mb-7 flex items-center gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0e62c7] to-[#168ff2] text-white shadow-md shadow-blue-200">
+                  <Car size={28} strokeWidth={2.2} />
                 </div>
-              )}
 
-              {error && <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
+                <div>
+                  <h2 className="text-2xl font-bold text-[#102f6b]">Data Kendaraan</h2>
 
-              <button type="submit" disabled={loading} className="mt-5 w-full rounded-xl bg-[#2485e8] py-4 text-lg font-bold text-white transition hover:bg-[#173f95] disabled:cursor-not-allowed disabled:opacity-60">
+                  <p className="mt-1 text-sm text-[#55749a]">Masukkan nomor plat kendaraan yang menitipkan helm.</p>
+                </div>
+              </div>
+
+              {/* Plate input */}
+              <label className="mb-3 block text-sm font-bold text-[#173477]">Nomor Plat Kendaraan</label>
+
+              <div className="relative">
+                <Car size={22} className="absolute left-5 top-1/2 -translate-y-1/2 text-[#58749a]" />
+
+                <input
+                  type="text"
+                  value={plateNumber}
+                  onChange={(e) => {
+                    const value = e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g, "");
+
+                    setPlateNumber(value);
+                    setError("");
+                  }}
+                  placeholder="Contoh: B 1234 CD"
+                  maxLength={11}
+                  disabled={loading}
+                  autoComplete="off"
+                  className="
+                  w-full
+                  rounded-2xl
+                  border-2
+                  border-blue-200
+                  bg-[#f5f9ff]
+                  py-5
+                  pl-14
+                  pr-5
+                  text-lg
+                  font-semibold
+                  tracking-wide
+                  text-[#102f6b]
+                  outline-none
+                  transition
+                  placeholder:text-[#8ba4c4]
+                  focus:border-[#1688ed]
+                  focus:bg-white
+                  focus:ring-4
+                  focus:ring-blue-100
+                  disabled:cursor-not-allowed
+                  disabled:opacity-60
+                "
+                />
+              </div>
+
+              {/* Error */}
+              {error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">{error}</div>}
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="
+                group
+                mt-6
+                flex
+                w-full
+                items-center
+                justify-center
+                gap-3
+                rounded-2xl
+                bg-gradient-to-r
+                from-[#0757b8]
+                to-[#168ff2]
+                py-4
+                text-base
+                font-bold
+                text-white
+                shadow-lg
+                shadow-blue-200
+                transition
+                duration-200
+                hover:-translate-y-0.5
+                hover:shadow-xl
+                hover:shadow-blue-300
+                disabled:cursor-not-allowed
+                disabled:opacity-60
+              "
+              >
+                <ScanLine size={21} />
+
                 {loading ? "Memproses Check-In..." : "Proses Check-In & Buat QR"}
+
+                {!loading && <ArrowRight size={21} className="transition-transform group-hover:translate-x-1" />}
               </button>
             </form>
 
-            {/* INFO RAK */}
+            {/* =========================
+              RACK SUMMARY
+          ========================== */}
+            <div className="mt-7 grid grid-cols-3 gap-3">
+              {/* Occupied */}
+              <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-[#0757b8] to-[#168ff2] p-4 text-white shadow-md shadow-blue-100">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-white/15">
+                  <Layers size={19} />
+                </div>
 
-            <div className="mt-8 grid grid-cols-3 gap-3">
-              <div className="rounded-xl border border-blue-200 bg-[#eef7ff] p-4 text-center">
-                <p className="font-serif text-3xl font-bold text-[#173477]"> {occupiedRacks}</p>
+                <p className="font-serif text-3xl font-bold">{occupiedRacks}</p>
 
-                <p className="mt-1 text-xs font-semibold uppercase text-[#41648f]">Rak Terpakai</p>
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-blue-100">Rak Terpakai</p>
               </div>
 
-              <div className="rounded-xl border border-blue-200 bg-[#eef7ff] p-4 text-center">
-                <p className="font-serif text-3xl font-bold text-[#173477]">{availableRacks}</p>
+              {/* Available */}
+              <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-sm">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600">
+                  <Layers size={19} />
+                </div>
 
-                <p className="mt-1 text-xs font-semibold uppercase text-[#41648f]">Rak Tersedia</p>
+                <p className="font-serif text-3xl font-bold text-[#102f6b]">{availableRacks}</p>
+
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[#527092]">Rak Tersedia</p>
               </div>
 
-              <div className="rounded-xl border border-blue-200 bg-[#eef7ff] p-4 text-center">
-                <p className="font-serif text-3xl font-bold text-[#173477]"> {totalRacks}</p>
+              {/* Total */}
+              <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50 p-4 shadow-sm">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
+                  <Grid2X2 size={19} />
+                </div>
 
-                <p className="mt-1 text-xs font-semibold uppercase text-[#41648f]">Total Rak</p>
+                <p className="font-serif text-3xl font-bold text-[#102f6b]">{totalRacks}</p>
+
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[#527092]">Total Rak</p>
               </div>
             </div>
           </div>
 
           {/* =========================
-              HASIL CHECK-IN
-          ========================== */}
+            RIGHT - TICKET
+        ========================== */}
+          <div className="relative overflow-hidden rounded-3xl border border-blue-200/80 bg-white p-7 shadow-[0_12px_35px_rgba(31,90,160,0.10)] lg:p-8">
+            {/* Decorative background */}
+            <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-blue-100/60 blur-2xl" />
 
-          <div className="rounded-2xl border border-blue-200 bg-white p-8 shadow-sm">
+            {/* Ticket header */}
+            <div className="relative mb-6 flex items-center gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0866ca] to-[#168ff2] text-white shadow-md shadow-blue-200">
+                <Ticket size={27} />
+              </div>
+
+              <div>
+                <h2 className="text-2xl font-bold text-[#102f6b]">Tiket Digital</h2>
+
+                <p className="mt-1 text-sm text-[#55749a]">QR Code hasil check-in akan tampil di sini.</p>
+              </div>
+            </div>
+
             {!result ? (
-              <div className="flex min-h-[400px] items-center justify-center text-center">
+              /* =========================
+               EMPTY STATE
+            ========================== */
+              <div className="flex min-h-[405px] items-center justify-center rounded-2xl border-2 border-dashed border-blue-200 bg-gradient-to-br from-[#f7fbff] to-[#edf6ff] px-6 text-center">
                 <div>
-                  <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#eef7ff] text-[#2485e8]">
-                    <CheckCircle size={42} />
+                  <div className="mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-3xl bg-blue-100 text-[#0878df]">
+                    <ScanLine size={48} strokeWidth={1.8} />
                   </div>
 
-                  <h2 className="font-serif text-2xl font-bold text-[#173477]">Tiket Digital</h2>
+                  <h3 className="font-serif text-2xl font-bold text-[#102f6b]">Siap Membuat Tiket</h3>
 
-                  <p className="mt-2 max-w-sm text-sm text-[#41648f]">Setelah proses check-in, QR Code tiket akan tampil di sini.</p>
+                  <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#55749a]">Setelah proses check-in berhasil, QR Code tiket digital akan ditampilkan pada area ini.</p>
                 </div>
               </div>
             ) : (
+              /* =========================
+               SUCCESS STATE
+            ========================== */
               <div>
-                {/* SUCCESS */}
-
-                <div className="mb-6 text-center">
-                  <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-green-600">
-                    <CheckCircle size={30} />
+                {/* Success */}
+                <div className="mb-5 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                    <CheckCircle size={25} />
                   </div>
 
-                  <h2 className="font-serif text-2xl font-bold text-[#173477]">Check-In Berhasil</h2>
+                  <div>
+                    <p className="font-bold text-emerald-800">Check-In Berhasil</p>
 
-                  <p className="mt-1 text-sm text-green-600">Tiket digital berhasil dibuat</p>
+                    <p className="text-xs text-emerald-600">Tiket digital berhasil dibuat.</p>
+                  </div>
                 </div>
 
-                {/* =========================
-                    TICKET DATA
-                ========================== */}
-
-                <div className="rounded-2xl border-2 border-blue-200 bg-[#eef7ff] p-6">
+                {/* Ticket information */}
+                <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-[#edf6ff] to-white p-5">
                   <div className="text-center">
-                    <p className="text-xs font-semibold uppercase tracking-widest text-[#41648f]">Nomor Tiket</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#55749a]">Nomor Tiket</p>
 
-                    <p className="mt-2 break-all font-mono text-xl font-bold text-[#173477]">{result.ticketCode || "-"}</p>
+                    <p className="mt-2 break-all font-mono text-xl font-bold text-[#102f6b]">{result.ticketCode || "-"}</p>
                   </div>
 
-                  <div className="my-6 border-t border-blue-200" />
+                  <div className="my-5 h-px bg-blue-200" />
 
                   <div className="grid grid-cols-2 gap-5">
                     <div>
-                      <p className="text-xs uppercase text-[#41648f]">{result.plateNumber ? "Plat" : "Nama Penitip"}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-[#55749a]">Plat</p>
 
-                      <p className="mt-1 font-bold text-[#173477]">{result.plateNumber || result.customerName || "-"}</p>
+                      <p className="mt-1 text-lg font-bold text-[#102f6b]">{result.plateNumber || "-"}</p>
                     </div>
 
                     <div>
-                      <p className="text-xs uppercase text-[#41648f]">Rak</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-[#55749a]">Rak</p>
 
-                      <p className="mt-1 text-xl font-bold text-[#173477]">{rackName}</p>
+                      <p className="mt-1 text-lg font-bold text-[#102f6b]">{rackName}</p>
                     </div>
                   </div>
                 </div>
 
-                {/* =========================
-                    QR CODE
-                ========================== */}
+                {/* QR */}
+                <div className="mt-5 rounded-2xl border border-blue-200 bg-white p-5 text-center">
+                  <p className="text-sm font-bold text-[#102f6b]">QR Code Tiket</p>
 
-                <div className="mt-6 rounded-xl border border-blue-200 bg-white p-6 text-center">
-                  <p className="text-sm font-bold text-[#173477]">QR Code Tiket</p>
-
-                  <p className="mt-2 text-xs text-[#41648f]">Tunjukkan QR Code ini kepada customer untuk disimpan di HP.</p>
+                  <p className="mt-1 text-xs text-[#55749a]">Tunjukkan QR Code ini kepada customer.</p>
 
                   <div className="mt-5 flex justify-center">
                     {result.qrImage ? (
-                      /*
-                       * PENTING:
-                       * Backend sudah mengirim QR
-                       * dalam bentuk Base64.
-                       *
-                       * Jadi kita tampilkan langsung.
-                       */
-
-                      <img src={result.qrImage} alt="QR Code Tiket" className="h-[230px] w-[230px] rounded-xl border border-blue-200 bg-white p-2 object-contain" />
+                      <img
+                        src={result.qrImage}
+                        alt="QR Code Tiket"
+                        className="
+                        h-[220px]
+                        w-[220px]
+                        rounded-2xl
+                        border
+                        border-blue-200
+                        bg-white
+                        p-3
+                        object-contain
+                        shadow-sm
+                      "
+                      />
                     ) : (
-                      /*
-                       * Fallback kalau qrImage tidak ada.
-                       */
-                      <QrCodeDisplay value={ticketUrl} size={230} />
+                      <QrCodeDisplay value={ticketUrl} size={220} />
                     )}
                   </div>
 
-                  <p className="mt-4 text-xs text-[#41648f]">Scan QR untuk membuka tiket digital.</p>
+                  <p className="mt-4 text-xs text-[#55749a]">Scan QR untuk membuka tiket digital.</p>
 
-                  {/* LINK */}
-
-                  <div className="mt-4 rounded-lg bg-[#eef7ff] p-3">
-                    <p className="break-all text-xs text-[#41648f]">{ticketUrl}</p>
+                  {/* URL */}
+                  <div className="mt-4 rounded-xl bg-[#f1f7ff] px-4 py-3">
+                    <p className="break-all text-xs text-[#55749a]">{ticketUrl}</p>
                   </div>
 
-                  {/* BUTTON */}
-
+                  {/* Buttons */}
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <button type="button" onClick={copyTicketLink} className="flex items-center justify-center gap-2 rounded-lg border border-blue-300 px-4 py-3 text-sm font-semibold text-[#173477] transition hover:bg-[#eef7ff]">
+                    <button
+                      type="button"
+                      onClick={copyTicketLink}
+                      className="
+                      flex
+                      items-center
+                      justify-center
+                      gap-2
+                      rounded-xl
+                      border
+                      border-blue-300
+                      bg-white
+                      px-4
+                      py-3
+                      text-sm
+                      font-bold
+                      text-[#173477]
+                      transition
+                      hover:border-blue-400
+                      hover:bg-blue-50
+                    "
+                    >
                       <Copy size={17} />
                       Salin Link
                     </button>
@@ -400,7 +535,26 @@ function CheckInPage() {
                           window.location.href = result.ticketUrl;
                         }
                       }}
-                      className="flex items-center justify-center gap-2 rounded-lg bg-[#2485e8] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#173f95]"
+                      className="
+                      flex
+                      items-center
+                      justify-center
+                      gap-2
+                      rounded-xl
+                      bg-gradient-to-r
+                      from-[#0757b8]
+                      to-[#168ff2]
+                      px-4
+                      py-3
+                      text-sm
+                      font-bold
+                      text-white
+                      shadow-md
+                      shadow-blue-200
+                      transition
+                      hover:-translate-y-0.5
+                      hover:shadow-lg
+                    "
                     >
                       <ExternalLink size={17} />
                       Buka Tiket

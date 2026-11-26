@@ -92,6 +92,23 @@ function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#eef7ff] px-5 py-10 lg:px-10">
+      {/* ==========================================
+          BACKGROUND DECORATION
+      ========================================== */}
+
+      <div className="pointer-events-none absolute inset-0 opacity-[0.035]">
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: "linear-gradient(to right, #173b75 1px, transparent 1px), linear-gradient(to bottom, #173b75 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+      </div>
+
+      <div className="pointer-events-none absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-blue-400/10 blur-3xl" />
+
+      <div className="pointer-events-none absolute -right-32 top-20 h-[420px] w-[420px] rounded-full bg-sky-400/10 blur-3xl" />
       <div className="mx-auto max-w-[1450px]">
         {/* ================================
             HEADER
@@ -216,8 +233,8 @@ function AdminDashboardPage() {
             RACK MAP
         ================================= */}
 
-        <div className="mt-7 rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
-          <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div className="mt-6 overflow-hidden rounded-2xl border border-blue-100/80 bg-white shadow-[0_8px_30px_rgba(31,90,160,0.08)]">
+          <div className="flex flex-col justify-between gap-3 border-b border-blue-50 px-5 py-4 md:flex-row md:items-center">
             <div>
               <h2 className="text-2xl font-bold text-[#173477]">Peta Rak Helm</h2>
 
@@ -244,7 +261,7 @@ function AdminDashboardPage() {
           {loading ? (
             <div className="py-10 text-center text-[#41648f]">Memuat data rak...</div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+            <div className="grid grid-cols-3 gap-2.5 p-5 sm:grid-cols-5 lg:grid-cols-8 xl:grid-cols-10">
               {racks.map((rack) => {
                 const occupied = rack.status === "OCCUPIED";
 
@@ -258,14 +275,14 @@ function AdminDashboardPage() {
                         setSelectedRack(rack);
                       }
                     }}
-                    className={`group relative overflow-hidden rounded-xl px-3 py-5 text-center text-white transition ${
+                    className={`group relative overflow-hidden rounded-xl px-2.5 py-3.5 text-center text-white transition ${
                       occupied ? "cursor-pointer bg-[#df1627] shadow-sm hover:-translate-y-1 hover:shadow-lg" : "cursor-default bg-[#008f4c]"
                     }`}
                   >
                     <div className="relative z-10">
-                      <p className="text-base font-extrabold">{rack.code}</p>
+                      <p className="text-sm font-extrabold">{rack.code}</p>
 
-                      <p className="mt-1 text-[10px] font-medium opacity-90">{occupied ? "Terisi • Lihat detail" : "Tersedia"}</p>
+                      <p className="mt-1 text-[9px] font-medium opacity-90">{occupied ? "Terisi • Lihat detail" : "Tersedia"}</p>
                     </div>
                   </button>
                 );
@@ -278,15 +295,15 @@ function AdminDashboardPage() {
             RECENT TRANSACTIONS
         ================================= */}
 
-        <div className="mt-7 overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
-          <div className="flex items-center justify-between p-6">
+        <div className="mt-6 overflow-hidden rounded-2xl border border-blue-100/80 bg-white shadow-[0_8px_30px_rgba(31,90,160,0.08)]">
+          <div className="flex items-center justify-between border-b border-blue-50 px-5 py-4">
             <div>
-              <h2 className="text-xl font-bold text-[#173477]">Transaksi Terbaru</h2>
+              <h2 className="text-lg font-bold text-[#173477]">Transaksi Terbaru</h2>
 
-              <p className="mt-1 text-sm text-[#7890ae]">Aktivitas penitipan terbaru.</p>
+              <p className="mt-0.5 text-sm text-[#7890ae]">Aktivitas penitipan terbaru.</p>
             </div>
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#edf6ff]">
               <Clock3 size={18} className="text-[#2485e8]" />
             </div>
           </div>
@@ -294,31 +311,31 @@ function AdminDashboardPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[800px]">
               <thead>
-                <tr className="border-y border-blue-50 bg-[#f8fbff] text-left text-[11px] font-bold uppercase tracking-wider text-[#7890ae]">
-                  <th className="px-6 py-3">Ticket ID</th>
-                  <th className="px-6 py-3">Plat</th>
-                  <th className="px-6 py-3">Rak</th>
-                  <th className="px-6 py-3">Check-In</th>
-                  <th className="px-6 py-3">Status</th>
+                <tr className="border border-blue-300 bg-[#dcecff] text-left text-[11px] font-bold uppercase tracking-wider text-[#173477]">
+                  <th className="rounded-l-xl px-6 py-3">Ticket ID</th>
+                  <th className="px-5 py-2.5">Plat</th>
+                  <th className="px-5 py-2.5">Rak</th>
+                  <th className="px-5 py-2.5">Check-In</th>
+                  <th className="rounded-r-xl px-6 py-3">Status</th>
                 </tr>
               </thead>
 
               <tbody>
-                {transactions.slice(0, 10).map((transaction) => (
-                  <tr key={transaction.id} className="border-b border-blue-50 transition hover:bg-[#f8fbff]">
-                    <td className="px-6 py-4">
+                {transactions.slice(0, 10).map((transaction, index) => (
+                  <tr key={transaction.id} className={`border-b border-blue-50/80 transition-colors ${index % 2 === 0 ? "bg-white" : "bg-[#f4f9ff]"} hover:bg-[#eaf4ff]`}>
+                    <td className="px-5 py-3">
                       <span className="font-bold text-[#173477]">{transaction.ticketCode}</span>
                     </td>
 
-                    <td className="px-6 py-4 font-semibold text-[#41648f]">{transaction.plateNumber || "-"}</td>
+                    <td className="px-5 py-3 font-semibold text-[#41648f]">{transaction.plateNumber || "-"}</td>
 
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-3">
                       <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#2485e8]">{transaction.rack.code}</span>
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#7890ae]">{formatDate(transaction.checkInAt)}</td>
+                    <td className="px-5 py-3 text-sm text-[#7890ae]">{formatDate(transaction.checkInAt)}</td>
 
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-3">
                       <span className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold ${transaction.status === "ACTIVE" ? "bg-blue-50 text-[#2485e8]" : "bg-green-50 text-green-600"}`}>
                         {transaction.status === "ACTIVE" ? "Active" : "Released"}
                       </span>

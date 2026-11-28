@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { CheckCircle, Copy, ExternalLink, Car, Ticket, Layers, Grid2X2, ScanLine, ArrowRight } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 
 import QrCodeDisplay from "../components/qr/QrCodeDisplay";
 import api from "../services/api";
@@ -33,8 +32,6 @@ const isValidPlate = (plate: string) => {
 };
 
 function CheckInPage() {
-  const navigate = useNavigate();
-
   const [plateNumber, setPlateNumber] = useState("");
   const [result, setResult] = useState<CheckInResult | null>(null);
   const [racks, setRacks] = useState<

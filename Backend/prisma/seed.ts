@@ -64,8 +64,8 @@ async function main() {
 
   const rackData = [];
 
-  for (const row of ["A", "B", "C", "D"]) {
-    for (let number = 1; number <= 12; number++) {
+  for (const row of ["A", "B", "C", "D", "E"]) {
+    for (let number = 1; number <= 10; number++) {
       rackData.push({
         code: `${row}-${String(number).padStart(2, "0")}`,
       });

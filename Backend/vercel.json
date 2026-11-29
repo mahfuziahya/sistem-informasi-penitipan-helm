@@ -1,6 +1,6 @@
 {
   "functions": {
-    "dist/**/*.js": {
+    "src/server.ts": {
       "includeFiles": ["node_modules/pdfkit/js/standard-fonts/**/*"]
     }
   }

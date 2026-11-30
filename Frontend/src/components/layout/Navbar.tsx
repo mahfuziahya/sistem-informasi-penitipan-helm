@@ -66,7 +66,30 @@ function Navbar() {
         </button>
       </div>
 
-      {menuOpen && <div className="border-t border-blue-800 bg-[#173f95] px-6 pb-4 md:hidden">...</div>}
+      {/* MOBILE NAVIGATION */}
+      {menuOpen && (
+        <div className="border-t border-blue-800 bg-[#173f95] px-4 pb-4 md:hidden">
+          <div className="flex flex-col gap-2 pt-3">
+            <Link to="/check-in" onClick={() => setMenuOpen(false)} className={`rounded-lg px-4 py-3 text-sm font-semibold transition ${isActive("/check-in") ? "bg-[#2485e8] text-white" : "text-blue-100 hover:bg-blue-800"}`}>
+              Check-In
+            </Link>
+
+            <Link to="/checkout" onClick={() => setMenuOpen(false)} className={`rounded-lg px-4 py-3 text-sm font-semibold transition ${isActive("/checkout") ? "bg-[#2485e8] text-white" : "text-blue-100 hover:bg-blue-800"}`}>
+              Check-Out
+            </Link>
+
+            {user?.role === "ADMIN" && (
+              <Link to="/admin" onClick={() => setMenuOpen(false)} className={`rounded-lg px-4 py-3 text-sm font-semibold transition ${isActive("/admin") ? "bg-[#2485e8] text-white" : "text-blue-100 hover:bg-blue-800"}`}>
+                Dashboard
+              </Link>
+            )}
+
+            <button type="button" onClick={handleLogout} className="rounded-lg px-4 py-3 text-left text-sm font-semibold text-white transition hover:bg-blue-800">
+              Logout
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

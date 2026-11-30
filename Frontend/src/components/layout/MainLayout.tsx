@@ -3,7 +3,7 @@ import Navbar from "./Navbar";
 
 function MainLayout() {
   return (
-    <div className="min-h-screen bg-[#eef7ff]">
+    <div className="min-h-screen overflow-x-hidden bg-[#eef7ff]">
       <Navbar />
 
       <main>

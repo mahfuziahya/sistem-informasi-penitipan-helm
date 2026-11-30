@@ -309,7 +309,7 @@ function AdminDashboardPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px]">
+            <table className="w-full min-w-[700px]">
               <thead>
                 <tr className="border border-blue-300 bg-[#dcecff] text-left text-[11px] font-bold uppercase tracking-wider text-[#173477]">
                   <th className="rounded-l-xl px-6 py-3">Ticket ID</th>

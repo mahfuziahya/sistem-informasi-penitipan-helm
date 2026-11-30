@@ -91,7 +91,7 @@ function AdminDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#eef7ff] px-5 py-10 lg:px-10">
+    <div className="min-h-screen overflow-x-hidden bg-[#eef7ff] px-5 py-10 lg:px-10">
       {/* ==========================================
           BACKGROUND DECORATION
       ========================================== */}

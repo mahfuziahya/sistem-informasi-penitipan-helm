@@ -198,7 +198,7 @@ function CheckInPage() {
 
   const totalRacks = racks.length;
   return (
-    <div className="min-h-screen bg-[#edf5ff] px-5 py-8 lg:px-10">
+    <div className="min-h-screen overflow-x-hidden bg-[#edf5ff] px-5 py-8 lg:px-10">
       {/* ==========================================
           BACKGROUND DECORATION
       ========================================== */}
